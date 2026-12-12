@@ -1,5 +1,17 @@
 # Changelog
 
+## v2.4.1
+
+Perfection patch: a clearer warning for an inapplicable flag and dead-code removal.
+
+### Improvements
+
+- **Dead code removed.** Unused helpers (`ask_again`, `ffmpeg.version`) and their now-orphaned string were deleted; no behavior change.
+
+### Bug fixes
+
+- **Inapplicable `--playlist-items` now warns.** Passing `--playlist-items` for a single-video URL used to be dropped silently; the download now says the flag only applies to playlist URLs.
+
 ## v2.4.0
 
 New audio codecs, chapter-based SponsorBlock marking, and a dry-run mode.
