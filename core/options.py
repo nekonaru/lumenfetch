@@ -236,10 +236,6 @@ def ask_again_or_url() -> bool | str:
         console.print(t("again.invalid"))
 
 
-def ask_again() -> bool:
-    return Confirm.ask(t("again.ask"), default=True)
-
-
 def show_history_table(history: list[dict]) -> None:
     if not history:
         console.print(t("hist.empty"))

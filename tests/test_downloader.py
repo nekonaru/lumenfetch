@@ -671,3 +671,43 @@ def test_sponsorblock_and_chapters_coexist(tmp_path):
     opts = downloader._build_ydl_opts(choice, tmp_path / "v.mp4")
     assert opts["sponsorblock_remove"] == ["intro"]
     assert opts["sponsorblock_mark"] == ["sponsor"]
+
+
+def test_download_warns_when_playlist_items_on_single_video(tmp_path, monkeypatch):
+    import io as _io
+
+    from rich.console import Console as _RichConsole
+
+    captured = _io.StringIO()
+    monkeypatch.setattr(downloader, "_console_instance", _RichConsole(file=captured, force_terminal=False, width=120))
+
+    class FakeYDL:
+        def __init__(self, opts):
+            self.opts = opts
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def download(self, urls):
+            from pathlib import Path as _P
+
+            base = self.opts["outtmpl"].rsplit(".", 1)[0]
+            _P(f"{base}.mp4").write_bytes(b"fake-video")
+
+    monkeypatch.setattr(downloader.yt_dlp, "YoutubeDL", FakeYDL)
+
+    class FakeSingleContent:
+        url = "https://www.youtube.com/watch?v=abc"
+        platform = "YouTube"
+        title = "Single Video"
+        entries = []
+
+    choice = DownloadChoice(output_kind="video", quality="Best", fmt="mp4", playlist_items="2")
+    downloader.download(FakeSingleContent(), choice, tmp_path, "%(title)s")
+
+    out = captured.getvalue()
+    assert "--playlist-items" in out
+    assert "only applies to playlist URLs" in out

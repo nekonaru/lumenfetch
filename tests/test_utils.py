@@ -634,3 +634,35 @@ def test_get_latest_version_returns_none_on_network_error(monkeypatch):
     assert update_checker.get_latest_version() is None
 
 
+
+
+def test_load_config_migrates_legacy_project_config(tmp_path, monkeypatch):
+    import json as _json
+
+    user_dir = tmp_path / "user"
+    canonical = user_dir / "config.json"
+    legacy = tmp_path / "legacy" / "config.json"
+    legacy.parent.mkdir(parents=True, exist_ok=True)
+    legacy.write_text(_json.dumps({"download_folder": "/custom/from-legacy", "version": 2}), encoding="utf-8")
+
+    monkeypatch.setattr(utils, "_user_data_dir", lambda: user_dir)
+    monkeypatch.setattr(utils, "_legacy_config_path", lambda: legacy)
+    monkeypatch.setattr(utils, "CONFIG_PATH", canonical)
+
+    config = utils.load_config()
+
+    assert config["download_folder"] == "/custom/from-legacy"
+    assert canonical.exists()
+    assert _json.loads(canonical.read_text(encoding="utf-8"))["download_folder"] == "/custom/from-legacy"
+
+
+def test_add_history_entry_resets_non_list_history(tmp_path, monkeypatch):
+    monkeypatch.setattr(utils, "CONFIG_PATH", tmp_path / "config.json")
+    config = utils.get_default_config()
+    config["history"] = "broken-not-a-list"
+
+    utils.add_history_entry(config, {"title": "recovered"})
+
+    assert isinstance(config["history"], list)
+    assert len(config["history"]) == 1
+    assert config["history"][0]["title"] == "recovered"
