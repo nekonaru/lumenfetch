@@ -10,7 +10,7 @@ Patch penyempurnaan: peringatan yang lebih jelas untuk flag yang tidak berlaku d
 
 ### Perbaikan bug
 
-- **`--playlist-items` yang tidak berlaku sekarang memberi peringatan.** `--playlist-items` untuk URL video tunggal sebelumnya diabaikan diam-diam; download sekarang memberi tahu bahwa flag itu hanya berlaku untuk URL playlist.
+- **`--playlist-items` yang tidak berlaku sekarang memberi peringatan.** `--playlist-items` untuk URL video tunggal sebelumnya diabaikan diam-diam; download sekarang memberi tahu bahwa flag itu butuh playlist dengan lebih dari satu video.
 
 ## v2.4.0
 

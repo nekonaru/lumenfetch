@@ -10,7 +10,7 @@ Perfection patch: a clearer warning for an inapplicable flag and dead-code remov
 
 ### Bug fixes
 
-- **Inapplicable `--playlist-items` now warns.** Passing `--playlist-items` for a single-video URL used to be dropped silently; the download now says the flag only applies to playlist URLs.
+- **Inapplicable `--playlist-items` now warns.** Passing `--playlist-items` for a single-video URL used to be dropped silently; the download now says the flag needs a playlist with more than one video.
 
 ## v2.4.0
 
