@@ -928,3 +928,22 @@ def test_dry_run_does_not_record_history(tmp_path, monkeypatch):
 
     assert ok is True
     assert recorded == []
+
+
+def test_dry_run_warns_when_playlist_items_inapplicable(monkeypatch, capsys):
+    monkeypatch.setattr(main, "detect", lambda *a, **k: _content(url="https://x", title="T", entries=[]))
+    monkeypatch.setattr(main.options, "show_content_panel", lambda c: None)
+
+    def _boom(*a, **k):
+        raise AssertionError("download must not run in dry-run mode")
+
+    monkeypatch.setattr(main, "download", _boom)
+    monkeypatch.setattr(main, "_ensure_ffmpeg", _boom)
+
+    choice = DownloadChoice(output_kind="video", quality="Best", fmt="mp4", playlist_items="2")
+    ok = main.process_url("https://x", utils.get_default_config(), choice_override=choice, dry_run=True)
+
+    assert ok is True
+    out = capsys.readouterr().out
+    assert "--playlist-items" in out
+    assert "needs a playlist with more than one video" in out

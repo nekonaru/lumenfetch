@@ -56,19 +56,4 @@ def _verify(ffmpeg_exe: str, timeout: int = 10) -> bool:
         return False
 
 
-def version() -> str | None:
-    """ffmpeg version (first line of `ffmpeg -version`), None if unavailable."""
-    try:
-        out = subprocess.run(
-            [exe(), "-version"],
-            check=True,
-            capture_output=True,
-            text=True,
-            timeout=10,
-        ).stdout
-        return out.splitlines()[0].strip() if out else None
-    except (subprocess.CalledProcessError, FileNotFoundError, OSError, subprocess.TimeoutExpired):
-        return None
-
-
-__all__ = ["find_system_ffmpeg", "is_available", "exe", "ensure", "version", "FFMPEG_TIMEOUT_SECONDS"]
+__all__ = ["find_system_ffmpeg", "is_available", "exe", "ensure", "FFMPEG_TIMEOUT_SECONDS"]

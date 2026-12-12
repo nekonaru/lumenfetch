@@ -324,6 +324,8 @@ def process_url(
             choice.playlist_mode = playlist_mode
 
     if dry_run:
+        if getattr(choice, "playlist_items", None) and len(getattr(content, "entries", None) or []) <= 1:
+            console.print(f"[yellow]{t('dl.playlist_items_ignored')}[/yellow]")
         filename_preview = utils.build_filename(content.platform, content.title, choice.fmt, rt["naming_template"])
         console.print(t("main.dry_run", name=filename_preview))
         return True

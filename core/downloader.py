@@ -255,6 +255,11 @@ def download(
     # force the first entry when in single mode without an explicit selection.
     force_single_item = not playlist_all and entries_count > 1 and picked_items is None
 
+    if picked_items and entries_count <= 1:
+        # --playlist-items cannot apply to a single video (noplaylist mode
+        # ignores it in yt-dlp), so say so instead of dropping it silently.
+        _console().print(f"[yellow]{t('dl.playlist_items_ignored')}[/yellow]")
+
     dest, token = _reserve_dest(output_folder / filename, multi_item=playlist_all)
 
     ydl_opts = _build_ydl_opts(

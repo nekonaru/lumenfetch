@@ -1,5 +1,17 @@
 # Changelog
 
+## v2.4.1
+
+Patch penyempurnaan: peringatan yang lebih jelas untuk flag yang tidak berlaku dan penghapusan kode mati.
+
+### Peningkatan
+
+- **Kode mati dihapus.** Helper yang tidak dipakai (`ask_again`, `ffmpeg.version`) dan string yatimnya dihapus; tidak ada perubahan perilaku.
+
+### Perbaikan bug
+
+- **`--playlist-items` yang tidak berlaku sekarang memberi peringatan.** `--playlist-items` untuk URL video tunggal sebelumnya diabaikan diam-diam; download sekarang memberi tahu bahwa flag itu butuh playlist dengan lebih dari satu video.
+
 ## v2.4.0
 
 Codec audio baru, penandaan chapter SponsorBlock, dan mode dry-run.
