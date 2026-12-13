@@ -1,5 +1,14 @@
 # Changelog
 
+## v2.4.4
+
+CI tokens tightened to least privilege, and the remaining file-salvage and config paths covered by tests.
+
+### Improvements
+
+- **Least-privilege CI tokens.** The test workflow now declares `contents: read` only; the publish workflow grants `contents: write` to the exe job and `id-token: write` only to the PyPI job (previously both tokens were granted at workflow level).
+- **More tests (333).** File salvage/cleanup after failed downloads, log fallbacks when the log file cannot be created, and corrupt-config coercion are now covered.
+
 ## v2.4.3
 
 Test-hardening patch: coverage up to 92% with no behavior change.

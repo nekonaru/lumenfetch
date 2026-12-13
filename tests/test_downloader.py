@@ -788,3 +788,62 @@ def test_download_no_warning_without_playlist_items_flag(tmp_path, monkeypatch):
     downloader.download(FakeSingleContent(), choice, tmp_path, "%(title)s")
 
     assert "needs a playlist with more than one video" not in captured.getvalue()
+
+
+def test_salvage_media_ignores_thumbnail_only(tmp_path):
+    (tmp_path / "video.jpg").write_bytes(b"thumb")
+    assert downloader._salvage_media(tmp_path / "video.mp4") is None
+
+
+def test_salvage_media_ignores_zero_byte_results(tmp_path):
+    (tmp_path / "video.mp4").write_bytes(b"")
+    assert downloader._salvage_media(tmp_path / "video.mp4") is None
+
+
+def test_salvage_media_keeps_nonempty_video_beside_thumbnail(tmp_path):
+    (tmp_path / "video.jpg").write_bytes(b"thumb")
+    (tmp_path / "video.mp4").write_bytes(b"data")
+    result = downloader._salvage_media(tmp_path / "video.mp4")
+    assert result is not None
+    path, size, count = result
+    assert path == tmp_path / "video.mp4"
+    assert size == 4
+    assert count == 1
+
+
+def test_cleanup_failed_dest_removes_empty_and_thumbnails_only(tmp_path):
+    (tmp_path / "video.mp4").write_bytes(b"")
+    (tmp_path / "video.jpg").write_bytes(b"thumb")
+    (tmp_path / "video.srt").write_bytes(b"subtitle-bytes")
+    downloader._cleanup_failed_dest(tmp_path / "video.mp4")
+    assert not (tmp_path / "video.mp4").exists()
+    assert not (tmp_path / "video.jpg").exists()
+    assert (tmp_path / "video.srt").exists()
+
+
+def test_cleanup_failed_dest_respects_keep_set(tmp_path):
+    keep = tmp_path / "video.mp4"
+    keep.write_bytes(b"")
+    (tmp_path / "video.jpg").write_bytes(b"thumb")
+    downloader._cleanup_failed_dest(tmp_path / "video.mp4", keep={keep})
+    assert keep.exists()
+    assert not (tmp_path / "video.jpg").exists()
+
+
+def test_write_m3u_playlist_needs_at_least_two_tracks(tmp_path):
+    (tmp_path / "song-1.mp3").write_bytes(b"one")
+    assert downloader._write_m3u_playlist(tmp_path / "song.mp3") is None
+    assert not list(tmp_path.glob("*.m3u"))
+
+
+def test_backoff_delay_bounds():
+    from core.constants import RETRY_BASE_DELAY_SECONDS, RETRY_JITTER_SECONDS, RETRY_MAX_DELAY_SECONDS
+
+    assert RETRY_BASE_DELAY_SECONDS <= downloader.backoff_delay(1) <= RETRY_BASE_DELAY_SECONDS + RETRY_JITTER_SECONDS
+    attempt100 = downloader.backoff_delay(100)
+    assert attempt100 <= RETRY_MAX_DELAY_SECONDS + RETRY_JITTER_SECONDS
+
+
+def test_bump_suffix_increments_existing_counter(tmp_path):
+    assert downloader._bump_suffix(tmp_path / "clip.mp4") == tmp_path / "clip(1).mp4"
+    assert downloader._bump_suffix(tmp_path / "clip(2).mp4") == tmp_path / "clip(3).mp4"
