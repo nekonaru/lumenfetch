@@ -1,5 +1,14 @@
 # Changelog
 
+## v2.4.4
+
+Token CI diperketat ke privilege minimum, dan jalur penyelamatan file serta config yang tersisa kini ter-cover test.
+
+### Peningkatan
+
+- **Token CI privilege minimum.** Workflow test sekarang hanya mendeklarasikan `contents: read`; workflow publish memberikan `contents: write` ke job exe dan `id-token: write` hanya ke job PyPI (sebelumnya kedua token diberikan di level workflow).
+- **Lebih banyak test (333).** Penyelamatan/pembersihan file setelah download gagal, fallback log saat file log tidak bisa dibuat, dan koersi config korup sekarang ter-cover.
+
 ## v2.4.3
 
 Patch pengerasan test: coverage naik ke 92% tanpa perubahan perilaku.

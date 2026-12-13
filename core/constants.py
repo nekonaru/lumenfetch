@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-VERSION = "2.4.3"
+VERSION = "2.4.4"
 
 # --- Config ---
 HISTORY_LIMIT = 20
