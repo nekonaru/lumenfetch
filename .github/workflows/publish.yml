@@ -4,13 +4,11 @@ on:
   release:
     types: [published]
 
-permissions:
-  id-token: write
-  contents: write
-
 jobs:
   build-exe:
     runs-on: windows-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout repo
         uses: actions/checkout@v7
