@@ -197,7 +197,7 @@ def test_download_playlist_all_finds_indexed_files(tmp_path, monkeypatch):
             from pathlib import Path as _P
 
             _P(f"{base}.mp4").write_bytes(b"satu")
-            _P(base.replace("-1", "-2") + ".mp4").write_bytes(b"dua-dua")
+            _P(base[:-1] + "2.mp4").write_bytes(b"dua-dua")
 
     monkeypatch.setattr(downloader.yt_dlp, "YoutubeDL", FakeYDL)
 

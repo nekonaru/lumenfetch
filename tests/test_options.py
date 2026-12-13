@@ -198,3 +198,31 @@ def test_ask_cookies_browser_values():
         assert options.ask_cookies_browser() is None
     with mock.patch.object(options.Prompt, "ask", return_value="2"):
         assert options.ask_cookies_browser() == "chrome"
+
+
+def test_ask_subtitle_options_yes_path():
+    with mock.patch.object(options.Prompt, "ask", side_effect=["2", "en,id"]):
+        with mock.patch.object(options.Confirm, "ask", return_value=True):
+            assert options.ask_subtitle_options() == (True, ["en", "id"], True)
+
+
+def test_ask_subtitle_options_yes_without_embed():
+    with mock.patch.object(options.Prompt, "ask", side_effect=["2", "id"]):
+        with mock.patch.object(options.Confirm, "ask", return_value=False):
+            assert options.ask_subtitle_options() == (True, ["id"], False)
+
+
+def test_ask_output_type_choices():
+    with mock.patch.object(options.Prompt, "ask", return_value="1"):
+        assert options.ask_output_type() == "video"
+    with mock.patch.object(options.Prompt, "ask", return_value="2"):
+        assert options.ask_output_type() == "audio"
+    with mock.patch.object(options.Prompt, "ask", return_value="anything"):
+        assert options.ask_output_type() == "video"
+
+
+def test_ask_embed_metadata():
+    with mock.patch.object(options.Confirm, "ask", return_value=True):
+        assert options.ask_embed_metadata() is True
+    with mock.patch.object(options.Confirm, "ask", return_value=False):
+        assert options.ask_embed_metadata() is False

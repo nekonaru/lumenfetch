@@ -2,15 +2,13 @@
 
 from __future__ import annotations
 
-VERSION = "2.4.1"
+VERSION = "2.4.2"
 
 # --- Config ---
 HISTORY_LIMIT = 20
 CONFIG_VERSION = 2
 UPDATE_CHECK_TIMEOUT_SECONDS = 2
-DOWNLOAD_TIMEOUT_SECONDS = 30
 FFMPEG_TIMEOUT_SECONDS = 120
-APP_NAME = "lumenfetch"
 
 # --- Retry (exponential backoff) ---
 RETRY_BASE_DELAY_SECONDS = 2.0

@@ -24,15 +24,20 @@ def get_installed_version() -> str:
     return yt_dlp.version.__version__
 
 
-def get_latest_version(timeout: float = TIMEOUT_SECONDS) -> str | None:
-    """Return the latest yt-dlp version on PyPI, or None if the check fails (e.g. no internet)."""
+def _fetch_pypi_version(url: str, timeout: float) -> str | None:
+    """Fetch the latest version string for a PyPI project, or None on any failure."""
     try:
-        with urllib.request.urlopen(PYPI_URL, timeout=timeout) as response:  # noqa: S310
+        with urllib.request.urlopen(url, timeout=timeout) as response:  # noqa: S310
             data = json.loads(response.read().decode("utf-8"))
         version = data.get("info", {}).get("version")
         return str(version) if version else None
     except (URLError, TimeoutError, json.JSONDecodeError, OSError, ValueError):
         return None
+
+
+def get_latest_version(timeout: float = TIMEOUT_SECONDS) -> str | None:
+    """Return the latest yt-dlp version on PyPI, or None if the check fails (e.g. no internet)."""
+    return _fetch_pypi_version(PYPI_URL, timeout)
 
 
 def _version_tuple(version: str) -> tuple[int, ...]:
@@ -48,13 +53,7 @@ def _version_tuple(version: str) -> tuple[int, ...]:
 
 def get_lumenfetch_latest(timeout: float = TIMEOUT_SECONDS) -> str | None:
     """Return the latest lumenfetch version on PyPI, or None if the check fails."""
-    try:
-        with urllib.request.urlopen(LUMENFETCH_PYPI_URL, timeout=timeout) as response:  # noqa: S310
-            data = json.loads(response.read().decode("utf-8"))
-        version = data.get("info", {}).get("version")
-        return str(version) if version else None
-    except (URLError, TimeoutError, json.JSONDecodeError, OSError, ValueError):
-        return None
+    return _fetch_pypi_version(LUMENFETCH_PYPI_URL, timeout)
 
 
 def check_self_update() -> tuple[bool, str, str | None]:
