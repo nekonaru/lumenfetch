@@ -1181,6 +1181,8 @@ def test_ydl_logger_falls_back_to_null_handler(tmp_path, monkeypatch):
 
 
 def test_log_setup_tolerates_unwritable_log_file(tmp_path, monkeypatch):
+    import logging
+
     import core.log as logmod
     from core import log
 
@@ -1188,5 +1190,10 @@ def test_log_setup_tolerates_unwritable_log_file(tmp_path, monkeypatch):
     blocker.write_text("x", encoding="utf-8")
     monkeypatch.setattr(utils, "_user_data_dir", lambda: blocker)
     monkeypatch.setattr(logmod, "_configured", False)
-    logger = log.setup()
-    assert logger is not None
+    shared = logging.getLogger("lumenfetch")
+    saved_handlers = shared.handlers[:]
+    try:
+        logger = log.setup()
+        assert logger is not None
+    finally:
+        shared.handlers[:] = saved_handlers
