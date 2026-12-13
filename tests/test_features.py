@@ -974,3 +974,175 @@ def test_ffmpeg_ensure_false_when_bundled_setup_fails(monkeypatch):
     monkeypatch.setattr(ffmpeg.shutil, "which", lambda name: None)
     monkeypatch.setitem(sys.modules, "static_ffmpeg", fake)
     assert ffmpeg.ensure() is False
+
+
+def test_doctor_python_check_old_version_hint(monkeypatch):
+    import sys
+
+    from core import doctor
+
+    monkeypatch.setattr(sys, "version_info", (3, 8, 5))
+    check = doctor._check_python()
+    assert check.ok is False
+    assert check.detail == "3.8.5"
+    assert check.hint
+
+
+def test_doctor_ffmpeg_missing_everywhere(monkeypatch):
+    import sys
+
+    from core import doctor, ffmpeg
+
+    monkeypatch.setattr(ffmpeg.shutil, "which", lambda name: None)
+    monkeypatch.setitem(sys.modules, "static_ffmpeg", None)
+    check = doctor._check_ffmpeg()
+    assert check.ok is False
+    assert check.hint
+
+
+def test_doctor_ytdlp_installed_version_failure(monkeypatch):
+    from core import doctor, update_checker
+
+    def _boom():
+        raise RuntimeError("yt_dlp broken")
+
+    monkeypatch.setattr(update_checker, "get_installed_version", _boom)
+    check = doctor._check_yt_dlp()
+    assert check.ok is False
+    assert check.hint
+
+
+def test_doctor_ytdlp_update_hint(monkeypatch):
+    from core import doctor, update_checker
+
+    monkeypatch.setattr(update_checker, "get_installed_version", lambda: "2026.1.1")
+    monkeypatch.setattr(update_checker, "check_for_update", lambda: (True, "2026.1.1", "2026.2.2"))
+    check = doctor._check_yt_dlp()
+    assert check.ok is True
+    assert "2026.2.2" in check.hint
+
+
+def test_doctor_ytdlp_update_check_failure_still_ok(monkeypatch):
+    from core import doctor, update_checker
+
+    def _boom():
+        raise RuntimeError("network down")
+
+    monkeypatch.setattr(update_checker, "get_installed_version", lambda: "2026.1.1")
+    monkeypatch.setattr(update_checker, "check_for_update", _boom)
+    check = doctor._check_yt_dlp()
+    assert check.ok is True
+    assert check.detail == "2026.1.1"
+
+
+def test_doctor_self_check_failure_and_update_hint(monkeypatch):
+    from core import doctor, update_checker
+
+    def _boom():
+        raise RuntimeError("pypi down")
+
+    monkeypatch.setattr(update_checker, "check_self_update", _boom)
+    check = doctor._check_self()
+    assert check.ok is True
+
+    monkeypatch.setattr(update_checker, "check_self_update", lambda: (True, "2.4.2", "2.5.0"))
+    check = doctor._check_self()
+    assert check.ok is True
+    assert "2.5.0" in check.hint
+
+
+def test_doctor_network_unreachable(monkeypatch):
+    from core import doctor
+
+    def _fail(*a, **k):
+        raise RuntimeError("no route to host")
+
+    monkeypatch.setattr(doctor.urllib.request, "urlopen", _fail)
+    check = doctor._check_network()
+    assert check.ok is False
+    assert check.hint
+
+
+def test_doctor_network_bad_status(monkeypatch):
+    from core import doctor
+
+    class FakeResp:
+        status = 500
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    monkeypatch.setattr(doctor.urllib.request, "urlopen", lambda *a, **k: FakeResp())
+    check = doctor._check_network()
+    assert check.ok is False
+    assert check.detail == "-"
+
+
+def test_doctor_cookies_browser_success(monkeypatch):
+    from core import doctor
+
+    class Jar:
+        _cookies = {"youtube.com": {}}
+
+    monkeypatch.setattr("yt_dlp.cookies.extract_cookies_from_browser", lambda browser, logger=None: Jar())
+    check = doctor._check_cookies_browser("chrome")
+    assert check.ok is True
+    assert "chrome" in check.detail
+    assert "1 domains" in check.detail
+
+
+def test_doctor_cookies_browser_failure_hint(monkeypatch):
+    from core import doctor
+
+    def _fail(browser, logger=None):
+        raise RuntimeError("Failed to decrypt with DPAPI")
+
+    monkeypatch.setattr("yt_dlp.cookies.extract_cookies_from_browser", _fail)
+    check = doctor._check_cookies_browser("chrome")
+    assert check.ok is False
+    assert "DPAPI" in check.detail
+    assert check.hint
+
+
+def test_doctor_config_writable_failure(tmp_path, monkeypatch):
+    from core import doctor
+
+    blocker = tmp_path / "afile"
+    blocker.write_text("x", encoding="utf-8")
+    monkeypatch.setattr(utils, "_resolve_config_path", lambda: blocker / "config.json")
+    check = doctor._check_config_writable()
+    assert check.ok is False
+    assert check.hint
+
+
+def test_doctor_silent_logger_swallows_all_levels():
+    from core import doctor
+
+    logger = doctor._SilentLogger()
+    logger.debug("x")
+    logger.info("x")
+    logger.warning("x")
+    logger.error("x")
+
+
+def test_i18n_format_error_returns_raw_template():
+    from core.i18n import STRINGS, t
+
+    assert t("eta.second", bogus=1) == STRINGS["en"]["eta.second"]
+    assert t("no.such.key") == "no.such.key"
+
+
+def test_resolve_lang_env_and_cli_precedence(monkeypatch):
+    from core.i18n import ENV_VAR, resolve_lang
+
+    monkeypatch.setenv(ENV_VAR, "id")
+    assert resolve_lang(None, {"ui_lang": "en"}) == "id"
+    assert resolve_lang("en", {"ui_lang": "id"}) == "en"
+
+    monkeypatch.delenv(ENV_VAR, raising=False)
+    assert resolve_lang(None, {"ui_lang": "id"}) == "id"
+    assert resolve_lang(None, {}) == "en"
+    assert resolve_lang("xx", None) == "en"

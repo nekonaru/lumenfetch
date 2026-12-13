@@ -666,3 +666,113 @@ def test_add_history_entry_resets_non_list_history(tmp_path, monkeypatch):
     assert isinstance(config["history"], list)
     assert len(config["history"]) == 1
     assert config["history"][0]["title"] == "recovered"
+
+
+def test_user_data_dir_windows_with_appdata(tmp_path, monkeypatch):
+    import sys
+
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setenv("APPDATA", str(tmp_path / "AppData" / "Roaming"))
+    assert utils._user_data_dir() == tmp_path / "AppData" / "Roaming" / "lumenfetch"
+
+
+def test_user_data_dir_windows_without_appdata(tmp_path, monkeypatch):
+    import sys
+
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.delenv("APPDATA", raising=False)
+    result = utils._user_data_dir()
+    assert result.name == "lumenfetch"
+    assert result.parent.name == "Roaming" or str(result).endswith(str(Path("AppData") / "Roaming" / "lumenfetch"))
+
+
+def test_user_data_dir_macos(tmp_path, monkeypatch):
+    import sys
+
+    monkeypatch.setattr(sys, "platform", "darwin")
+    result = utils._user_data_dir()
+    assert result.name == "lumenfetch"
+    assert "Library" in result.parts
+    assert "Application Support" in result.parts
+
+
+def test_user_data_dir_linux_xdg(tmp_path, monkeypatch):
+    import sys
+
+    monkeypatch.setattr(sys, "platform", "linux")
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
+    assert utils._user_data_dir() == tmp_path / "xdg" / "lumenfetch"
+
+
+def test_user_data_dir_linux_fallback(tmp_path, monkeypatch):
+    import sys
+
+    monkeypatch.setattr(sys, "platform", "linux")
+    monkeypatch.delenv("XDG_CONFIG_HOME", raising=False)
+    result = utils._user_data_dir()
+    assert result.name == "lumenfetch"
+    assert ".config" in result.parts
+
+
+def test_legacy_config_path_is_project_root_config():
+    root = utils._project_root()
+    assert (root / "core" / "utils.py").exists()
+    assert utils._legacy_config_path() == root / "config.json"
+
+
+def test_sanitize_windows_reserved_names_prefixed():
+    assert utils.sanitize_filename("CON") == "_CON"
+    assert utils.sanitize_filename("con") == "_con"
+    assert utils.sanitize_filename("NUL") == "_NUL"
+    assert utils.sanitize_filename("normal-title") == "normal-title"
+
+
+def test_sanitize_empty_and_whitespace_become_untitled():
+    assert utils.sanitize_filename("") == "untitled"
+    assert utils.sanitize_filename(None) == "untitled"
+    assert utils.sanitize_filename("   ") == "untitled"
+
+
+def test_format_eta_explicit_language():
+    assert "detik" in utils.format_eta(1_000_000, 1_000_000, lang="id")
+    assert "menit" in utils.format_eta(120_000_000, 1_000_000, lang="id")
+    assert "seconds" in utils.format_eta(1_000_000, 1_000_000, lang="en")
+
+
+def test_format_eta_unknown_language_falls_back_to_current():
+    result = utils.format_eta(1_000_000, 1_000_000, lang="xx")
+    assert result is not None and ("seconds" in result or "detik" in result)
+
+
+def test_format_helpers_edge_values():
+    assert utils.format_size(None) == "?"
+    assert utils.format_size("not-a-number") == "?"
+    assert utils.format_size(-5) == "0.0 B"
+    assert utils.format_duration(0) == "-"
+    assert utils.format_duration(None) == "-"
+    assert utils.format_duration("x") == "-"
+    assert utils.format_duration(3661) == "1:01:01"
+
+
+def test_estimate_video_size_no_formats_or_duration():
+    assert utils.estimate_video_size_bytes([], "720p", 60) is None
+    assert utils.estimate_video_size_bytes(None, "720p", 60) is None
+    assert utils.estimate_audio_size_bytes([], "Best", 60) is None
+    assert utils.estimate_audio_size_bytes([], "320kbps", 0) is None
+
+
+def test_format_size_from_info_fallbacks():
+    assert utils._format_size_bytes_from_info("not-a-dict", 60) is None
+    assert utils._format_size_bytes_from_info({"filesize": "bad"}, 60) is None
+    assert utils._format_size_bytes_from_info({"filesize_approx": 1234}, 60) == 1234
+    assert utils._format_size_bytes_from_info({"tbr": 800}, 60) == 800 * 1000 // 8 * 60
+
+
+def test_resolve_duplicate_single_existing_file(tmp_path):
+    (tmp_path / "clip.mp4").touch()
+    result = utils.resolve_duplicate(tmp_path / "clip.mp4")
+    assert result == tmp_path / "clip(1).mp4"
+
+
+def test_resolve_duplicate_no_suffix_when_absent(tmp_path):
+    assert utils.resolve_duplicate(tmp_path / "fresh.mp4") == tmp_path / "fresh.mp4"

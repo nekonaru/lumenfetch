@@ -2,7 +2,7 @@
 
 from unittest import mock
 
-from core import options
+from core import options, utils
 from core.detector import DetectedContent
 from tests.conftest import SAMPLE_VIDEO_FORMATS
 
@@ -226,3 +226,53 @@ def test_ask_embed_metadata():
         assert options.ask_embed_metadata() is True
     with mock.patch.object(options.Confirm, "ask", return_value=False):
         assert options.ask_embed_metadata() is False
+
+
+def test_show_history_table_skips_non_dict_entries(capsys):
+    options.show_history_table([
+        {"date": "2026-01-01", "title": "First", "format": "mp4", "size": "1 MB", "success": True},
+        "junk-entry",
+        {"date": "2026-01-02", "title": "Second", "format": "mp3", "size": "2 MB", "success": False},
+    ])
+    out = capsys.readouterr().out
+    assert "First" in out
+    assert "Second" in out
+
+
+def test_show_help_displays_commands(capsys):
+    options.show_help()
+    out = capsys.readouterr().out
+    assert "AVAILABLE COMMANDS" in out
+    assert "settings" in out
+
+
+def test_show_settings_menu_shows_current_values(capsys):
+    config = utils.get_default_config()
+    with mock.patch.object(options.Prompt, "ask", return_value="8"):
+        choice = options.show_settings_menu(config)
+    assert choice == "8"
+    out = capsys.readouterr().out
+    assert config["download_folder"] in out
+    assert "none" in out
+
+
+def test_show_settings_menu_browser_plus_file_status(capsys):
+    config = utils.get_default_config()
+    config["cookies_browser"] = "chrome"
+    config["cookies_file"] = "cookies.txt"
+    with mock.patch.object(options.Prompt, "ask", return_value="8"):
+        options.show_settings_menu(config)
+    out = capsys.readouterr().out
+    assert "chrome + cookies.txt" in out
+
+
+def test_ask_cookies_browser_invalid_input_returns_none():
+    with mock.patch.object(options.Prompt, "ask", return_value="bogus"):
+        assert options.ask_cookies_browser() is None
+    with mock.patch.object(options.Prompt, "ask", return_value="99"):
+        assert options.ask_cookies_browser() is None
+
+
+def test_ask_cookies_browser_picks_safari():
+    with mock.patch.object(options.Prompt, "ask", return_value="8"):
+        assert options.ask_cookies_browser() == "safari"
