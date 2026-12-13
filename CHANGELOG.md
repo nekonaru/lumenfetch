@@ -1,5 +1,13 @@
 # Changelog
 
+## v2.4.3
+
+Test-hardening patch: coverage up to 92% with no behavior change.
+
+### Improvements
+
+- **Test coverage 92%.** New tests cover per-OS config paths, doctor failure branches, prompt menus, detector error paths, and i18n fallbacks.
+
 ## v2.4.2
 
 Cleanup and test-hardening patch: simpler internals and flake-proof tests.

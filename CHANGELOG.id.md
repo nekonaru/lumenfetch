@@ -1,5 +1,13 @@
 # Changelog
 
+## v2.4.3
+
+Patch pengerasan test: coverage naik ke 92% tanpa perubahan perilaku.
+
+### Peningkatan
+
+- **Coverage test 92%.** Test baru mencakup path config per-OS, cabang kegagalan doctor, menu prompt, jalur error detector, dan fallback i18n.
+
 ## v2.4.2
 
 Patch bersih-bersih dan pengerasan test: internal lebih sederhana dan test bebas flake.
