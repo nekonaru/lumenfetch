@@ -13,6 +13,7 @@ from __future__ import annotations
 import copy
 import json
 import re
+import threading
 from datetime import datetime
 from pathlib import Path
 
@@ -236,8 +237,7 @@ def save_config(config: dict) -> None:
 
     Thread-safe for parallel batches via a process-local lock.
     """
-    lock = _history_lock()
-    with lock:
+    with _CONFIG_LOCK:
         try:
             path = _resolve_config_path()
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -247,16 +247,7 @@ def save_config(config: dict) -> None:
             pass
 
 
-_history_lock_instance = None
-
-
-def _history_lock():
-    import threading
-
-    global _history_lock_instance
-    if _history_lock_instance is None:
-        _history_lock_instance = threading.Lock()
-    return _history_lock_instance
+_CONFIG_LOCK = threading.Lock()
 
 
 def add_history_entry(config: dict, entry: dict) -> None:
