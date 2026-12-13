@@ -1,5 +1,19 @@
 # Changelog
 
+## v2.4.2
+
+Patch bersih-bersih dan pengerasan test: internal lebih sederhana dan test bebas flake.
+
+### Peningkatan
+
+- **Lock config lebih sederhana.** `save_config` sekarang memakai satu lock tingkat modul, bukan satu yang dibuat saat pertama dipakai.
+- **Fetch PyPI digabungkan.** Pengecekan versi yt-dlp dan lumenfetch sekarang memakai satu helper yang sama.
+- **Konstanta mati dihapus.** `DOWNLOAD_TIMEOUT_SECONDS` dan `APP_NAME` tidak ada yang memakai dan sudah dihapus.
+
+### Perbaikan bug
+
+- **Test playlist flake diperbaiki.** Dua test mengganti `-1` di seluruh path temp (termasuk nama folder seperti `pytest-11`), sehingga file kedua terkirim ke folder yang salah; sekarang hanya index terakhir yang diganti.
+
 ## v2.4.1
 
 Patch penyempurnaan: peringatan yang lebih jelas untuk flag yang tidak berlaku dan penghapusan kode mati.

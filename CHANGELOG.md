@@ -1,5 +1,19 @@
 # Changelog
 
+## v2.4.2
+
+Cleanup and test-hardening patch: simpler internals and flake-proof tests.
+
+### Improvements
+
+- **Simpler config lock.** `save_config` now uses one module-level lock instead of one created on first use.
+- **Deduplicated PyPI fetch.** The yt-dlp and lumenfetch version checks now share one helper.
+- **Dead constants removed.** `DOWNLOAD_TIMEOUT_SECONDS` and `APP_NAME` had no usages and were deleted.
+
+### Bug fixes
+
+- **Flaky playlist tests fixed.** Two tests replaced `-1` in the whole temp path (matching folder names like `pytest-11`), sending the second file to the wrong folder; they now replace only the trailing index.
+
 ## v2.4.1
 
 Perfection patch: a clearer warning for an inapplicable flag and dead-code removal.
