@@ -241,3 +241,85 @@ def test_detect_uses_cookiefile_when_given(monkeypatch, tmp_path):
     detect("https://youtube.com/watch?v=abc", cookies_file=str(cookie_file))
     assert seen.get("cookiefile") == str(cookie_file)
     assert "cookiesfrombrowser" not in seen
+
+
+def test_url_validators_reject_non_string_inputs():
+    assert is_valid_url(None) is False
+    assert is_valid_url(123) is False
+    assert is_youtube_url(None) is False
+    assert is_youtube_url(123) is False
+
+
+def test_host_returns_empty_on_urlsplit_error(monkeypatch):
+    def _boom(url):
+        raise ValueError("invalid url")
+
+    monkeypatch.setattr(detector, "urlsplit", _boom)
+    assert detector._host("https://youtube.com/watch?v=x") == ""
+
+
+def test_detect_info_none_raises_detection_error(monkeypatch):
+    class FakeYDL:
+        def __init__(self, opts):
+            self.opts = opts
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def extract_info(self, url, download=False):
+            return None
+
+    monkeypatch.setattr(detector.yt_dlp, "YoutubeDL", FakeYDL)
+
+    with pytest.raises(DetectionError):
+        detector.detect("https://youtube.com/watch?v=abc")
+
+
+def test_detect_unexpected_extract_error_maps_to_not_youtube(monkeypatch):
+    class FakeYDL:
+        def __init__(self, opts):
+            self.opts = opts
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def extract_info(self, url, download=False):
+            raise RuntimeError("unexpected boom")
+
+    monkeypatch.setattr(detector.yt_dlp, "YoutubeDL", FakeYDL)
+
+    with pytest.raises(DetectionError):
+        detector.detect("https://youtube.com/watch?v=abc")
+
+
+def test_detect_cookie_retry_generic_failure_maps_to_not_youtube(monkeypatch):
+    calls = {"n": 0}
+
+    class FakeYDL:
+        def __init__(self, opts):
+            self.opts = opts
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def extract_info(self, url, download=False):
+            calls["n"] += 1
+            if calls["n"] == 1 and "cookiesfrombrowser" in self.opts:
+                raise detector.yt_dlp.utils.DownloadError("Could not copy Chrome cookie database")
+            raise RuntimeError("retry boom")
+
+    monkeypatch.setattr(detector.yt_dlp, "YoutubeDL", FakeYDL)
+
+    with pytest.raises(DetectionError):
+        detector.detect("https://youtube.com/watch?v=abc", cookies_browser="chrome")
+
+    assert calls["n"] == 2
