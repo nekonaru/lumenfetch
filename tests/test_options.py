@@ -248,11 +248,12 @@ def test_show_help_displays_commands(capsys):
 
 def test_show_settings_menu_shows_current_values(capsys):
     config = utils.get_default_config()
+    config["download_folder"] = "sentinel-folder"
     with mock.patch.object(options.Prompt, "ask", return_value="8"):
         choice = options.show_settings_menu(config)
     assert choice == "8"
     out = capsys.readouterr().out
-    assert config["download_folder"] in out
+    assert "sentinel-folder" in out
     assert "none" in out
 
 

@@ -682,8 +682,7 @@ def test_user_data_dir_windows_without_appdata(tmp_path, monkeypatch):
     monkeypatch.setattr(sys, "platform", "win32")
     monkeypatch.delenv("APPDATA", raising=False)
     result = utils._user_data_dir()
-    assert result.name == "lumenfetch"
-    assert result.parent.name == "Roaming" or str(result).endswith(str(Path("AppData") / "Roaming" / "lumenfetch"))
+    assert result == Path.home() / "AppData" / "Roaming" / "lumenfetch"
 
 
 def test_user_data_dir_macos(tmp_path, monkeypatch):
@@ -740,8 +739,11 @@ def test_format_eta_explicit_language():
 
 
 def test_format_eta_unknown_language_falls_back_to_current():
+    from core.i18n import set_lang
+
+    set_lang("id")
     result = utils.format_eta(1_000_000, 1_000_000, lang="xx")
-    assert result is not None and ("seconds" in result or "detik" in result)
+    assert result is not None and "detik" in result
 
 
 def test_format_helpers_edge_values():

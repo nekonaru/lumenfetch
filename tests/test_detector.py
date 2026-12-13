@@ -321,3 +321,5 @@ def test_detect_cookie_retry_generic_failure_maps_to_not_youtube(monkeypatch):
 
     with pytest.raises(DetectionError):
         detector.detect("https://youtube.com/watch?v=abc", cookies_browser="chrome")
+
+    assert calls["n"] == 2

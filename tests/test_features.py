@@ -1118,7 +1118,7 @@ def test_doctor_config_writable_failure(tmp_path, monkeypatch):
     assert check.hint
 
 
-def test_doctor_silent_logger_swallows_all_levels():
+def test_doctor_silent_logger_swallows_all_levels(capsys):
     from core import doctor
 
     logger = doctor._SilentLogger()
@@ -1126,6 +1126,9 @@ def test_doctor_silent_logger_swallows_all_levels():
     logger.info("x")
     logger.warning("x")
     logger.error("x")
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err == ""
 
 
 def test_i18n_format_error_returns_raw_template():
