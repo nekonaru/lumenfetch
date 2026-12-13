@@ -778,3 +778,47 @@ def test_resolve_duplicate_single_existing_file(tmp_path):
 
 def test_resolve_duplicate_no_suffix_when_absent(tmp_path):
     assert utils.resolve_duplicate(tmp_path / "fresh.mp4") == tmp_path / "fresh.mp4"
+
+
+def test_load_config_coerces_corrupt_values(tmp_path, monkeypatch):
+    import json as _json
+
+    cfg_path = tmp_path / "config.json"
+    monkeypatch.setattr(utils, "CONFIG_PATH", cfg_path)
+    cfg_path.write_text(_json.dumps({
+        "max_retry": "abc",
+        "history": "nope",
+        "cookies_browser": 123,
+        "cookies_file": 456,
+        "download_folder": "",
+        "ui_lang": "xx",
+    }), encoding="utf-8")
+
+    config = utils.load_config()
+
+    assert config["max_retry"] == 3
+    assert config["history"] == []
+    assert config["cookies_browser"] is None
+    assert config["cookies_file"] is None
+    assert config["download_folder"]
+    assert config["ui_lang"] == "en"
+
+
+def test_load_config_normalizes_valid_values(tmp_path, monkeypatch):
+    import json as _json
+
+    cfg_path = tmp_path / "config.json"
+    monkeypatch.setattr(utils, "CONFIG_PATH", cfg_path)
+    cfg_path.write_text(_json.dumps({
+        "max_retry": 5,
+        "cookies_browser": " CHROME ",
+        "cookies_file": "  ",
+        "ui_lang": "ID",
+    }), encoding="utf-8")
+
+    config = utils.load_config()
+
+    assert config["max_retry"] == 5
+    assert config["cookies_browser"] == "chrome"
+    assert config["cookies_file"] is None
+    assert config["ui_lang"] == "id"

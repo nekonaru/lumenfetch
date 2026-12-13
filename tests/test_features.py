@@ -507,7 +507,7 @@ def test_ydl_logger_swallows_stderr(capsys, tmp_path, monkeypatch):
     from core import log
 
     monkeypatch.setattr(utils, "_user_data_dir", lambda: tmp_path)
-    monkeypatch.setattr(logging.getLogger("lumenfetch.ydl"), "_lumenfetch_configured", False, raising=False)
+    logging.getLogger("lumenfetch.ydl")._lumenfetch_configured = False
     # Remove the old handler so it reconfigures to tmp_path.
     logging.getLogger("lumenfetch.ydl").handlers.clear()
 
@@ -1149,3 +1149,44 @@ def test_resolve_lang_env_and_cli_precedence(monkeypatch):
     assert resolve_lang(None, {"ui_lang": "id"}) == "id"
     assert resolve_lang(None, {}) == "en"
     assert resolve_lang("xx", None) == "en"
+
+
+def test_log_file_path_tolerates_uncreatable_dir(tmp_path, monkeypatch):
+    from core import log
+
+    blocker = tmp_path / "blocker"
+    blocker.write_text("x", encoding="utf-8")
+    monkeypatch.setattr(utils, "_user_data_dir", lambda: blocker)
+    assert log.log_file_path() == blocker / "lumenfetch.log"
+
+
+def test_ydl_logger_falls_back_to_null_handler(tmp_path, monkeypatch):
+    import logging
+
+    from core import log
+
+    blocker = tmp_path / "blocker"
+    blocker.write_text("x", encoding="utf-8")
+    monkeypatch.setattr(utils, "_user_data_dir", lambda: blocker)
+    logging.getLogger("lumenfetch.ydl")._lumenfetch_configured = False
+    logging.getLogger("lumenfetch.ydl").handlers.clear()
+
+    ydl_log = log.get_ydl_logger()
+    ydl_log.error("ERROR: boom")
+
+    assert any(isinstance(h, logging.NullHandler) for h in ydl_log.handlers)
+    logging.getLogger("lumenfetch.ydl").handlers.clear()
+    if hasattr(logging.getLogger("lumenfetch.ydl"), "_lumenfetch_configured"):
+        delattr(logging.getLogger("lumenfetch.ydl"), "_lumenfetch_configured")
+
+
+def test_log_setup_tolerates_unwritable_log_file(tmp_path, monkeypatch):
+    import core.log as logmod
+    from core import log
+
+    blocker = tmp_path / "blocker"
+    blocker.write_text("x", encoding="utf-8")
+    monkeypatch.setattr(utils, "_user_data_dir", lambda: blocker)
+    monkeypatch.setattr(logmod, "_configured", False)
+    logger = log.setup()
+    assert logger is not None
