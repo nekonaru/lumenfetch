@@ -405,7 +405,7 @@ def test_m3u_written_for_audio_playlist(tmp_path, monkeypatch):
             from pathlib import Path as _P
 
             _P(f"{base}.mp3").write_bytes(b"satu")
-            _P(base.replace("-1", "-2") + ".mp3").write_bytes(b"dua")
+            _P(base[:-1] + "2.mp3").write_bytes(b"dua")
 
     monkeypatch.setattr(downloader.yt_dlp, "YoutubeDL", FakeYDL)
 
@@ -947,3 +947,30 @@ def test_dry_run_warns_when_playlist_items_inapplicable(monkeypatch, capsys):
     out = capsys.readouterr().out
     assert "--playlist-items" in out
     assert "needs a playlist with more than one video" in out
+
+
+def test_ffmpeg_ensure_false_when_static_ffmpeg_missing(monkeypatch):
+    import sys
+
+    from core import ffmpeg
+
+    monkeypatch.setattr(ffmpeg.shutil, "which", lambda name: None)
+    monkeypatch.setitem(sys.modules, "static_ffmpeg", None)
+    assert ffmpeg.ensure() is False
+
+
+def test_ffmpeg_ensure_false_when_bundled_setup_fails(monkeypatch):
+    import sys
+    import types
+
+    from core import ffmpeg
+
+    fake = types.ModuleType("static_ffmpeg")
+
+    def _fail():
+        raise RuntimeError("bundled ffmpeg download failed")
+
+    fake.add_paths = _fail
+    monkeypatch.setattr(ffmpeg.shutil, "which", lambda name: None)
+    monkeypatch.setitem(sys.modules, "static_ffmpeg", fake)
+    assert ffmpeg.ensure() is False
