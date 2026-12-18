@@ -1,5 +1,15 @@
 # Changelog
 
+## v2.4.5
+
+Refresh metadata paket, tanpa perubahan kode atau perilaku.
+
+### Peningkatan
+
+- **Metadata license PEP 639.** `pyproject.toml` sekarang mendeklarasikan `license = "MIT"` dengan `license-files = ["LICENSE"]`, menggantikan tabel dan classifier license yang deprecated.
+- **Link project PyPI lebih lengkap.** Halaman paket sekarang menautkan PyPI, Issues, dan Changelog di samping Homepage.
+- **Extra dev lengkap.** `pip install -e .[dev]` sekarang memasang `pytest-cov`, sesuai command coverage yang didokumentasikan.
+
 ## v2.4.4
 
 Token CI diperketat ke privilege minimum, dan jalur penyelamatan file serta config yang tersisa kini ter-cover test.
