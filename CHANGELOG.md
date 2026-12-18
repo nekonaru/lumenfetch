@@ -1,5 +1,13 @@
 # Changelog
 
+## v2.4.7
+
+Quality values are validated instead of silently falling back.
+
+### Bug fixes
+
+- **A mistyped `--quality` is now rejected.** Before, `-q 1080` (missing the `p`) silently behaved like `Best`; now the error lists the valid values. Matching stays case-insensitive (`-q best`, `-q 720P` still work and map to the canonical label).
+
 ## v2.4.6
 
 Interactive playlist downloads and documentation drift guards.

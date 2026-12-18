@@ -11,12 +11,14 @@ from typing import TYPE_CHECKING
 from core.constants import (
     AUDIO_CODEC_TO_EXT,
     AUDIO_FORMAT,
+    AUDIO_QUALITIES,
     BATCH_DEFAULT_JOBS,
     BATCH_MAX_JOBS,
     PLAYLIST_MODE_ALL,
     PLAYLIST_MODE_SINGLE,
     SUBTITLE_LANGS_DEFAULT,
     VIDEO_FORMAT,
+    VIDEO_QUALITIES,
 )
 from core.i18n import t
 
@@ -32,6 +34,9 @@ _PLAYLIST_ITEMS_RE = re.compile(r"^[0-9]+(-[0-9]+)?(,[0-9]+(-[0-9]+)?)*$")
 SPONSORBLOCK_CATEGORIES = sorted({"sponsor", "intro", "outro", "selfpromo", "preview", "filler", "interaction", "music_offtopic"})
 _RATE_UNITS = {"B": 1, "K": 1024, "M": 1024 * 1024, "G": 1024 * 1024 * 1024, "T": 1024 * 1024 * 1024 * 1024}
 
+# Canonical quality labels, matched case-insensitively so "-q best" still works.
+QUALITY_CHOICES = sorted({q.lower(): q for q in (*VIDEO_QUALITIES, *AUDIO_QUALITIES)}.values())
+
 __all__ = [
     "parse_args",
     "apply_cli_overrides",
@@ -39,6 +44,15 @@ __all__ = [
     "read_batch_file",
     "parse_rate",
 ]
+
+
+def _quality_arg(value: str) -> str:
+    """Return the canonical quality label, case-insensitively; reject typos."""
+    wanted = str(value).strip().lower()
+    for label in QUALITY_CHOICES:
+        if label.lower() == wanted:
+            return label
+    raise argparse.ArgumentTypeError(f"expected one of {', '.join(QUALITY_CHOICES)}, got {value!r}")
 
 
 def parse_rate(value: str) -> int:
@@ -96,7 +110,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("url", nargs="?", default=None, help="YouTube video/playlist URL directly")
     p.add_argument("-t", "--type", dest="output_type", choices=["video", "audio"], default=None)
     p.add_argument("-f", "--format", dest="fmt", choices=["mp4", "mp3", "m4a", "opus", "aac", "flac", "wav"], default=None)
-    p.add_argument("-q", "--quality", default=None, help="Video quality (Best/1080p/720p/480p/360p/Worst) or MP3 bitrate (Best/320kbps/192kbps/128kbps)")
+    p.add_argument("-q", "--quality", type=_quality_arg, default=None, help="Video quality (Best/1080p/720p/480p/360p/Worst) or audio bitrate (Best/320kbps/192kbps/128kbps), case-insensitive")
     p.add_argument("-o", "--output", default=None, help="Folder output (override config)")
     p.add_argument("--cookies", default=None, help="Browser cookies (chrome/firefox/edge/brave/opera/vivaldi/safari/none)")
     p.add_argument("--cookies-file", default=None, help="Netscape-format cookie file")

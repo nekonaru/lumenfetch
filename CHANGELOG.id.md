@@ -1,5 +1,13 @@
 # Changelog
 
+## v2.4.7
+
+Nilai quality divalidasi, tidak lagi diam-diam jatuh ke default.
+
+### Perbaikan bug
+
+- **`--quality` yang salah ketik sekarang ditolak.** Sebelumnya `-q 1080` (kurang `p`) diam-diam berperilaku seperti `Best`; sekarang errornya menampilkan nilai yang valid. Pencocokan tetap case-insensitive (`-q best`, `-q 720P` tetap jalan dan dipetakan ke label kanonik).
+
 ## v2.4.6
 
 Download playlist di mode interaktif dan penjaga drift dokumentasi.

@@ -1232,3 +1232,14 @@ def test_readme_translations_stay_in_sync():
         en_count = sum(1 for line in en if line.startswith(prefix))
         id_count = sum(1 for line in idn if line.startswith(prefix))
         assert en_count == id_count, f"{label} differ: README.md={en_count}, README.id.md={id_count}"
+
+
+def test_parse_args_quality_case_insensitive():
+    assert main.parse_args(["u", "-q", "best"]).quality == "Best"
+    assert main.parse_args(["u", "-q", "1080P"]).quality == "1080p"
+    assert main.parse_args(["u", "-q", "320kbps"]).quality == "320kbps"
+
+
+def test_parse_args_quality_typo_rejected():
+    with pytest.raises(SystemExit):
+        main.parse_args(["u", "-q", "1080"])
