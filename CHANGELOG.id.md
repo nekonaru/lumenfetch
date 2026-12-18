@@ -1,5 +1,18 @@
 # Changelog
 
+## v2.4.6
+
+Download playlist di mode interaktif dan penjaga drift dokumentasi.
+
+### Fitur baru
+
+- **Pilihan playlist di mode interaktif.** URL playlist murni sekarang menanyakan video pertama saja (default) atau semua, pilihan yang sama dengan CLI, bukan sekadar warning yang tidak bisa ditindaklanjuti user.
+
+### Peningkatan
+
+- **Menu yang tidak dipakai dihapus.** Fungsi prompt subtitle dan metadata yang tidak dipanggil siapa pun (flag CLI sudah mencakupnya) dihapus beserta string yatimnya.
+- **Penjaga dokumentasi.** Test baru gagal kalau ada flag CLI yang hilang dari salah satu README, atau kalau README.md dan README.id.md berbeda jumlah section, baris tabel, atau blok details.
+
 ## v2.4.5
 
 Refresh metadata paket, tanpa perubahan kode atau perilaku.
