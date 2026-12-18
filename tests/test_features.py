@@ -1197,3 +1197,30 @@ def test_log_setup_tolerates_unwritable_log_file(tmp_path, monkeypatch):
         assert logger is not None
     finally:
         shared.handlers[:] = saved_handlers
+
+
+def _repo_root():
+    from pathlib import Path
+
+    return Path(main.__file__).resolve().parent
+
+
+def test_every_cli_flag_is_documented_in_both_readmes():
+    import re
+
+    cli_src = (_repo_root() / "core" / "cli.py").read_text(encoding="utf-8")
+    flags = sorted(set(re.findall(r'add_argument\(\s*"(--[a-z-]+)"', cli_src)))
+    assert flags  # sanity: the regex must find the flags
+    for readme in ("README.md", "README.id.md"):
+        text = (_repo_root() / readme).read_text(encoding="utf-8")
+        missing = [f for f in flags if f not in text]
+        assert not missing, f"{readme} does not document: {missing}"
+
+
+def test_readme_translations_stay_in_sync():
+    en = (_repo_root() / "README.md").read_text(encoding="utf-8").splitlines()
+    idn = (_repo_root() / "README.id.md").read_text(encoding="utf-8").splitlines()
+    for prefix, label in (("## ", "sections"), ("|", "table rows"), ("<details>", "details blocks")):
+        en_count = sum(1 for line in en if line.startswith(prefix))
+        id_count = sum(1 for line in idn if line.startswith(prefix))
+        assert en_count == id_count, f"{label} differ: README.md={en_count}, README.id.md={id_count}"
