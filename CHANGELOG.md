@@ -1,5 +1,18 @@
 # Changelog
 
+## v2.4.6
+
+Interactive playlist downloads and documentation drift guards.
+
+### New features
+
+- **Playlist choice in interactive mode.** A pure playlist URL now asks first video only (default) or all, the same choice the CLI already had, instead of a warning the user could not act on.
+
+### Improvements
+
+- **Unused menus removed.** The subtitle and metadata prompt functions that nothing called (the CLI flags cover them) are gone, with their orphaned strings.
+- **Documentation guards.** New tests fail when a CLI flag is missing from either README, or when README.md and README.id.md drift in sections, table rows, or details blocks.
+
 ## v2.4.5
 
 Packaging metadata refresh, no code or behavior change.

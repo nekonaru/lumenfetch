@@ -173,11 +173,6 @@ def test_ask_playlist_mode():
         assert options.ask_playlist_mode(5) == "all"
 
 
-def test_ask_subtitle_options_default_off():
-    with mock.patch.object(options.Prompt, "ask", return_value="1"):
-        assert options.ask_subtitle_options() == (False, None, False)
-
-
 def test_ask_again_or_url_accepts_pasted_url():
     with mock.patch.object(options.Prompt, "ask", return_value="https://youtube.com/watch?v=abc"):
         assert options.ask_again_or_url() == "https://youtube.com/watch?v=abc"
@@ -200,18 +195,6 @@ def test_ask_cookies_browser_values():
         assert options.ask_cookies_browser() == "chrome"
 
 
-def test_ask_subtitle_options_yes_path():
-    with mock.patch.object(options.Prompt, "ask", side_effect=["2", "en,id"]):
-        with mock.patch.object(options.Confirm, "ask", return_value=True):
-            assert options.ask_subtitle_options() == (True, ["en", "id"], True)
-
-
-def test_ask_subtitle_options_yes_without_embed():
-    with mock.patch.object(options.Prompt, "ask", side_effect=["2", "id"]):
-        with mock.patch.object(options.Confirm, "ask", return_value=False):
-            assert options.ask_subtitle_options() == (True, ["id"], False)
-
-
 def test_ask_output_type_choices():
     with mock.patch.object(options.Prompt, "ask", return_value="1"):
         assert options.ask_output_type() == "video"
@@ -219,13 +202,6 @@ def test_ask_output_type_choices():
         assert options.ask_output_type() == "audio"
     with mock.patch.object(options.Prompt, "ask", return_value="anything"):
         assert options.ask_output_type() == "video"
-
-
-def test_ask_embed_metadata():
-    with mock.patch.object(options.Confirm, "ask", return_value=True):
-        assert options.ask_embed_metadata() is True
-    with mock.patch.object(options.Confirm, "ask", return_value=False):
-        assert options.ask_embed_metadata() is False
 
 
 def test_show_history_table_skips_non_dict_entries(capsys):

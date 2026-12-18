@@ -18,7 +18,6 @@ from core.constants import (
     AUDIO_FORMAT,
     AUDIO_QUALITIES,
     PLAYLIST_MODES,
-    SUBTITLE_LANGS_DEFAULT,
     VERSION,
     VIDEO_FORMAT,
     VIDEO_QUALITIES,
@@ -185,24 +184,6 @@ def ask_playlist_mode(total: int) -> str:
     console.print(f"  [2] {t('pl.all', total=total)}")
     raw = Prompt.ask("→", default="1")
     return "all" if str(raw).strip() == "2" else "single"
-
-
-def ask_subtitle_options() -> tuple[bool, list[str] | None, bool]:
-    """Return (write_subs, sub_langs, embed_subs). Off by default."""
-    console.print(t("subs.prompt"))
-    console.print(f"  [1] {t('subs.no')}")
-    console.print(f"  [2] {t('subs.yes')}")
-    raw = Prompt.ask("→", default="1")
-    if str(raw).strip() != "2":
-        return False, None, False
-    langs_raw = Prompt.ask(t("subs.langs"), default=",".join(SUBTITLE_LANGS_DEFAULT))
-    langs = [p.strip().lower() for p in str(langs_raw).replace(",", " ").split() if p.strip()]
-    embed = Confirm.ask(t("subs.embed"), default=False)
-    return True, langs or list(SUBTITLE_LANGS_DEFAULT), bool(embed)
-
-
-def ask_embed_metadata() -> bool:
-    return Confirm.ask(t("meta.prompt"), default=False)
 
 
 def resolve_choice(content: DetectedContent, avg_speed_bps: float | None = None) -> DownloadChoice:
