@@ -317,11 +317,16 @@ def process_url(
         mode = playlist_mode or getattr(choice, "playlist_mode", PLAYLIST_MODE_SINGLE)
         _warn_if_pure_playlist(content, mode)
     else:
-        _warn_if_pure_playlist(content)
+        # Interactive: a pure playlist gets the same explicit choice the CLI
+        # exposes (first video or all), instead of a warning the user cannot act on.
+        if content.entries and len(content.entries) > 1:
+            picked_mode = options.ask_playlist_mode(len(content.entries))
+        else:
+            picked_mode = playlist_mode
         avg_speed_bps = utils.estimate_average_speed_bps(config.get("history", []))
         choice = options.resolve_choice(content, avg_speed_bps)
-        if playlist_mode:
-            choice.playlist_mode = playlist_mode
+        if picked_mode:
+            choice.playlist_mode = picked_mode
 
     if dry_run:
         if getattr(choice, "playlist_items", None) and len(getattr(content, "entries", None) or []) <= 1:

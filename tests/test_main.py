@@ -145,14 +145,13 @@ def test_handle_settings_accepts_absolute_path_unchanged(monkeypatch, tmp_path):
 
 
 # ---------------------------------------------------------------------------
-# main.process_url - warning transparan buat URL playlist murni
+# main.process_url - explicit playlist choice for pure playlist URLs
 # ---------------------------------------------------------------------------
 
-def test_process_url_warns_user_about_pure_playlist(tmp_path, monkeypatch):
+def test_process_url_asks_playlist_mode_and_applies_it(tmp_path, monkeypatch):
     """
-    The user deserves to know when a pasted URL is a pure playlist and only
-    the first video will be downloaded, instead of silently getting just 1
-    out of the many videos they expected all to be downloaded.
+    A pure playlist URL in interactive mode must offer the same choice as the
+    CLI (first video or all), not just a warning the user cannot act on.
     """
     from core.detector import DetectedContent
 
@@ -164,24 +163,37 @@ def test_process_url_warns_user_about_pure_playlist(tmp_path, monkeypatch):
         entries=[{"url": "v1"}, {"url": "v2"}, {"url": "v3"}],
         raw_info={},
     )
+    asked = []
+    used_choices = []
+
+    class FakeResult:
+        filepath = tmp_path / "f.mp4"
+        size_bytes = 10
+        elapsed_seconds = 1.0
+        file_count = 1
+
+    def fake_download(content, choice, *args, **kwargs):
+        used_choices.append(choice)
+        return FakeResult()
 
     monkeypatch.setattr(main, "detect", lambda url, cookies_browser=None, **kwargs: playlist_content)
     monkeypatch.setattr(main.options, "show_content_panel", lambda content: None)
+    monkeypatch.setattr(main.options, "ask_playlist_mode", lambda total: asked.append(total) or "all")
     monkeypatch.setattr(
         main.options, "resolve_choice", lambda content, avg_speed_bps=None: DownloadChoice(output_kind="video", fmt="mp4")
     )
-    monkeypatch.setattr(main.options, "confirm_filename", lambda filename: False)  # exit early, just check the warning
-
-    printed = []
-    monkeypatch.setattr(main.console, "print", lambda *a, **k: printed.append(str(a[0]) if a else ""))
+    monkeypatch.setattr(main.options, "confirm_filename", lambda filename: True)
+    monkeypatch.setattr(main, "download", fake_download)
+    monkeypatch.setattr(main.utils, "add_history_entry", lambda c, e: None)
+    monkeypatch.setattr(main, "_ensure_ffmpeg", lambda: True)
 
     main.process_url("https://www.youtube.com/playlist?list=PLxxxxxx", utils.get_default_config())
 
-    warning_shown = any("playlist" in line.lower() and "3 video" in line for line in printed)
-    assert warning_shown, f"Playlist warning not shown. Printed: {printed}"
+    assert asked == [3]
+    assert used_choices and used_choices[0].playlist_mode == "all"
 
 
-def test_process_url_no_warning_for_single_video(tmp_path, monkeypatch):
+def test_process_url_no_playlist_prompt_for_single_video(tmp_path, monkeypatch):
     from core.detector import DetectedContent
 
     single_content = DetectedContent(
@@ -192,20 +204,17 @@ def test_process_url_no_warning_for_single_video(tmp_path, monkeypatch):
         entries=[],
         raw_info={},
     )
-
+    asked = []
     monkeypatch.setattr(main, "detect", lambda url, cookies_browser=None, **kwargs: single_content)
     monkeypatch.setattr(main.options, "show_content_panel", lambda content: None)
+    monkeypatch.setattr(main.options, "ask_playlist_mode", lambda total: asked.append(total) or "single")
     monkeypatch.setattr(
         main.options, "resolve_choice", lambda content, avg_speed_bps=None: DownloadChoice(output_kind="video", fmt="mp4")
     )
     monkeypatch.setattr(main.options, "confirm_filename", lambda filename: False)
 
-    printed = []
-    monkeypatch.setattr(main.console, "print", lambda *a, **k: printed.append(str(a[0]) if a else ""))
-
     main.process_url("https://www.youtube.com/watch?v=abc", utils.get_default_config())
 
-    warning_shown = any("playlist berisi" in line.lower() for line in printed)
-    assert not warning_shown
+    assert asked == []
 
 
