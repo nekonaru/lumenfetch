@@ -11,12 +11,14 @@ from typing import TYPE_CHECKING
 from core.constants import (
     AUDIO_CODEC_TO_EXT,
     AUDIO_FORMAT,
+    AUDIO_QUALITIES,
     BATCH_DEFAULT_JOBS,
     BATCH_MAX_JOBS,
     PLAYLIST_MODE_ALL,
     PLAYLIST_MODE_SINGLE,
     SUBTITLE_LANGS_DEFAULT,
     VIDEO_FORMAT,
+    VIDEO_QUALITIES,
 )
 from core.i18n import t
 
@@ -32,6 +34,17 @@ _PLAYLIST_ITEMS_RE = re.compile(r"^[0-9]+(-[0-9]+)?(,[0-9]+(-[0-9]+)?)*$")
 SPONSORBLOCK_CATEGORIES = sorted({"sponsor", "intro", "outro", "selfpromo", "preview", "filler", "interaction", "music_offtopic"})
 _RATE_UNITS = {"B": 1, "K": 1024, "M": 1024 * 1024, "G": 1024 * 1024 * 1024, "T": 1024 * 1024 * 1024 * 1024}
 
+# Canonical quality labels, matched case-insensitively so "-q best" still works.
+def _quality_labels() -> list[str]:
+    """Union of video and audio labels; the video spelling wins on a shared label."""
+    canonical: dict[str, str] = {}
+    for label in (*VIDEO_QUALITIES, *AUDIO_QUALITIES):
+        canonical.setdefault(label.lower(), label)
+    return sorted(canonical.values())
+
+
+QUALITY_CHOICES = _quality_labels()
+
 __all__ = [
     "parse_args",
     "apply_cli_overrides",
@@ -39,6 +52,15 @@ __all__ = [
     "read_batch_file",
     "parse_rate",
 ]
+
+
+def _quality_arg(value: str) -> str:
+    """Return the canonical quality label, case-insensitively; reject typos."""
+    wanted = str(value).strip().lower()
+    for label in QUALITY_CHOICES:
+        if label.lower() == wanted:
+            return label
+    raise argparse.ArgumentTypeError(f"expected one of {', '.join(QUALITY_CHOICES)}, got {value!r}")
 
 
 def parse_rate(value: str) -> int:
@@ -96,7 +118,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("url", nargs="?", default=None, help="YouTube video/playlist URL directly")
     p.add_argument("-t", "--type", dest="output_type", choices=["video", "audio"], default=None)
     p.add_argument("-f", "--format", dest="fmt", choices=["mp4", "mp3", "m4a", "opus", "aac", "flac", "wav"], default=None)
-    p.add_argument("-q", "--quality", default=None, help="Video quality (Best/1080p/720p/480p/360p/Worst) or MP3 bitrate (Best/320kbps/192kbps/128kbps)")
+    p.add_argument("-q", "--quality", type=_quality_arg, default=None, help="Video quality (Best/1080p/720p/480p/360p/Worst) or audio bitrate (Best/320kbps/192kbps/128kbps), case-insensitive")
     p.add_argument("-o", "--output", default=None, help="Folder output (override config)")
     p.add_argument("--cookies", default=None, help="Browser cookies (chrome/firefox/edge/brave/opera/vivaldi/safari/none)")
     p.add_argument("--cookies-file", default=None, help="Netscape-format cookie file")
@@ -163,6 +185,26 @@ def apply_cli_overrides(choice: DownloadChoice, args: argparse.Namespace) -> Dow
     return choice
 
 
+def _quality_for_kind(quality: str | None, kind: str) -> str:
+    """Keep a quality only if it exists for this output kind; otherwise warn and use Best.
+
+    The parser validates against the video+audio union, so e.g. "-q 320kbps"
+    with video output would otherwise fall through the downloader's
+    _HEIGHT_FILTERS.get(...) default and silently behave like Best.
+    """
+    from core.constants import AUDIO_QUALITIES, VIDEO_QUALITIES  # noqa: PLC0415
+
+    if not quality:
+        return "Best"
+    valid = AUDIO_QUALITIES if kind == "audio" else VIDEO_QUALITIES
+    if quality in valid:
+        return quality
+    from rich.console import Console
+
+    Console().print(t("main.quality_not_for_kind", q=quality, kind=kind))
+    return "Best"
+
+
 def build_choice_from_args(content, args: argparse.Namespace) -> DownloadChoice:
     """Build a non-interactive DownloadChoice from CLI flags."""
     from core.options import DownloadChoice  # noqa: PLC0415 - lazy, avoids rich at startup
@@ -180,7 +222,8 @@ def build_choice_from_args(content, args: argparse.Namespace) -> DownloadChoice:
             Console().print(t("main.audio_format_ignored"))
         audio_format = None
         fmt = VIDEO_FORMAT
-    choice = DownloadChoice(output_kind=kind, quality=args.quality or "Best", fmt=fmt)
+    quality = _quality_for_kind(args.quality, kind)
+    choice = DownloadChoice(output_kind=kind, quality=quality, fmt=fmt)
     if audio_format:
         choice.audio_format = audio_format
     return apply_cli_overrides(choice, args)
