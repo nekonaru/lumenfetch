@@ -1,5 +1,15 @@
 # Changelog
 
+## v2.4.5
+
+Packaging metadata refresh, no code or behavior change.
+
+### Improvements
+
+- **PEP 639 license metadata.** `pyproject.toml` now declares `license = "MIT"` with `license-files = ["LICENSE"]` instead of the deprecated license table and classifier.
+- **More PyPI project links.** The package page now links PyPI, Issues, and Changelog next to Homepage.
+- **Complete dev extra.** `pip install -e .[dev]` now installs `pytest-cov`, matching the documented coverage command.
+
 ## v2.4.4
 
 CI tokens tightened to least privilege, and the remaining file-salvage and config paths covered by tests.
