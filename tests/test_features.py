@@ -1240,6 +1240,31 @@ def test_parse_args_quality_case_insensitive():
     assert main.parse_args(["u", "-q", "320kbps"]).quality == "320kbps"
 
 
-def test_parse_args_quality_typo_rejected():
+def test_parse_args_quality_typo_rejected(capsys):
     with pytest.raises(SystemExit):
         main.parse_args(["u", "-q", "1080"])
+    err = capsys.readouterr().err
+    assert "expected one of" in err
+    assert "1080p" in err and "Best" in err
+
+
+def test_quality_not_available_for_kind_warns_and_uses_best(capsys):
+    content = _content(content_type="VIDEO")
+    args = main.parse_args(["https://youtube.com/watch?v=abc", "-q", "320kbps", "-t", "video"])
+    choice = main.build_choice_from_args(content, args)
+    assert choice.quality == "Best"
+    assert "320kbps" in capsys.readouterr().out
+
+    content = _content(content_type="AUDIO")
+    args = main.parse_args(["https://youtube.com/watch?v=abc", "-q", "Worst", "-t", "audio"])
+    choice = main.build_choice_from_args(content, args)
+    assert choice.quality == "Best"
+
+
+def test_quality_available_for_kind_is_kept():
+    content = _content(content_type="VIDEO")
+    args = main.parse_args(["https://youtube.com/watch?v=abc", "-q", "720p"])
+    assert main.build_choice_from_args(content, args).quality == "720p"
+    content = _content(content_type="AUDIO")
+    args = main.parse_args(["https://youtube.com/watch?v=abc", "-q", "192kbps"])
+    assert main.build_choice_from_args(content, args).quality == "192kbps"

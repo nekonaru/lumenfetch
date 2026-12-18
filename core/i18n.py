@@ -108,6 +108,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "main.batch_read_fail": "[red]Failed to read batch file: {e}[/red]",
         "main.dry_run": "[dim][dry-run] would download: {name}[/dim]",
         "main.audio_format_ignored": "[yellow]--audio-format only applies to audio output; it is ignored for video.[/yellow]",
+        "main.quality_not_for_kind": "[yellow]{q} is not an option for {kind} output; using Best.[/yellow]",
         "main.batch_dry_run_done": "[dim][dry-run] {ok}/{total} URLs would be downloaded.[/dim]",
         "main.warn_single": (
             "[yellow]⚠️  This playlist URL contains {n} videos - "
@@ -279,6 +280,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "main.batch_read_fail": "[red]Gagal baca batch file: {e}[/red]",
         "main.dry_run": "[dim][dry-run] akan mendownload: {name}[/dim]",
         "main.audio_format_ignored": "[yellow]--audio-format hanya berlaku untuk output audio; diabaikan untuk video.[/yellow]",
+        "main.quality_not_for_kind": "[yellow]{q} bukan opsi untuk output {kind}; memakai Best.[/yellow]",
         "main.batch_dry_run_done": "[dim][dry-run] {ok}/{total} URL akan didownload.[/dim]",
         "main.warn_single": (
             "[yellow]⚠️  URL ini playlist berisi {n} video - "

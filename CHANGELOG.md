@@ -4,6 +4,10 @@
 
 Quality values are validated instead of silently falling back.
 
+### Improvements
+
+- **Cross-kind quality values warn.** A quality that exists only for the other output kind (for example `-q 320kbps` with video output) now says so and uses Best, instead of silently behaving like Best.
+
 ### Bug fixes
 
 - **A mistyped `--quality` is now rejected.** Before, `-q 1080` (missing the `p`) silently behaved like `Best`; now the error lists the valid values. Matching stays case-insensitive (`-q best`, `-q 720P` still work and map to the canonical label).

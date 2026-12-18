@@ -4,6 +4,10 @@
 
 Nilai quality divalidasi, tidak lagi diam-diam jatuh ke default.
 
+### Peningkatan
+
+- **Quality lintas-jenis memberi peringatan.** Quality yang hanya ada untuk jenis output lain (mis. `-q 320kbps` dengan output video) sekarang diberitahukan dan memakai Best, bukan diam-diam berperilaku seperti Best.
+
 ### Perbaikan bug
 
 - **`--quality` yang salah ketik sekarang ditolak.** Sebelumnya `-q 1080` (kurang `p`) diam-diam berperilaku seperti `Best`; sekarang errornya menampilkan nilai yang valid. Pencocokan tetap case-insensitive (`-q best`, `-q 720P` tetap jalan dan dipetakan ke label kanonik).
