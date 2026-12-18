@@ -1209,11 +1209,19 @@ def test_every_cli_flag_is_documented_in_both_readmes():
     import re
 
     cli_src = (_repo_root() / "core" / "cli.py").read_text(encoding="utf-8")
-    flags = sorted(set(re.findall(r'add_argument\(\s*"(--[a-z-]+)"', cli_src)))
-    assert flags  # sanity: the regex must find the flags
+    flags = sorted(
+        {
+            flag
+            for line in cli_src.splitlines()
+            if "add_argument(" in line
+            for flag in re.findall(r'"(--[a-z][a-z-]*)"', line)
+        }
+    )
+    assert len(flags) > 20  # sanity: the regex must find the flags
     for readme in ("README.md", "README.id.md"):
         text = (_repo_root() / readme).read_text(encoding="utf-8")
-        missing = [f for f in flags if f not in text]
+        # Boundary-aware: "--playlist" must not be satisfied by "--playlist-items".
+        missing = [f for f in flags if not re.search(re.escape(f) + r"(?![a-z-])", text)]
         assert not missing, f"{readme} does not document: {missing}"
 
 
