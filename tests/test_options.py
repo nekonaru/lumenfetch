@@ -253,3 +253,20 @@ def test_ask_cookies_browser_invalid_input_returns_none():
 def test_ask_cookies_browser_picks_safari():
     with mock.patch.object(options.Prompt, "ask", return_value="8"):
         assert options.ask_cookies_browser() == "safari"
+
+
+def test_show_content_panel_escapes_markup_in_title():
+    content = _video_content(title="[red]Fake Error[/red]")
+    printed = []
+    with mock.patch.object(options.console, "print", lambda *a, **k: printed.append(a[0])):
+        options.show_content_panel(content)
+    panel_text = str(printed[0].renderable)
+    assert "\\[red]Fake Error\\[/red]" in panel_text
+
+
+def test_confirm_filename_escapes_markup():
+    printed = []
+    with mock.patch.object(options.console, "print", lambda *a, **k: printed.append(str(a[0]))):
+        with mock.patch.object(options.Confirm, "ask", return_value=False):
+            assert options.confirm_filename("[bold]evil[/bold].mp4") is False
+    assert "\\[bold]evil" in printed[0]

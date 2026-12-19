@@ -1,5 +1,20 @@
 # Changelog
 
+## v2.4.8
+
+Security hardening of output, CI and releases.
+
+### Improvements
+
+- **Pinned CI actions.** Every GitHub Action is pinned to a full commit SHA instead of a moving tag.
+- **Verified release assets.** Each release now attaches a SHA256 checksum next to `lumenfetch.exe`.
+- **Dependency audit in CI.** `pip-audit` checks the runtime dependencies on every push.
+- **Secret guard in tests.** A test fails if a common token format or a private key block is committed.
+
+### Bug fixes
+
+- **Terminal output from remote text is printed literally.** Video titles, filenames, paths and URLs are escaped, so a title containing Rich markup can no longer spoof the app's own messages in the terminal.
+
 ## v2.4.7
 
 Quality values are validated instead of silently falling back.

@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from rich.console import Console
+from rich.markup import escape
 from rich.panel import Panel
 from rich.prompt import Confirm, Prompt
 from rich.table import Table
@@ -71,7 +72,7 @@ def show_header(version: str = VERSION) -> None:
 def show_update_notice(installed_version: str, latest_version: str) -> None:
     console.print(
         Panel(
-            t("update.body", installed=installed_version, latest=latest_version),
+            t("update.body", installed=escape(installed_version), latest=escape(latest_version)),
             title=t("update.title"),
             border_style="yellow",
         )
@@ -81,7 +82,7 @@ def show_update_notice(installed_version: str, latest_version: str) -> None:
 def show_self_update_notice(installed_version: str, latest_version: str) -> None:
     console.print(
         Panel(
-            t("selfupdate.body", installed=installed_version, latest=latest_version),
+            t("selfupdate.body", installed=escape(installed_version), latest=escape(latest_version)),
             title=t("selfupdate.title"),
             border_style="green",
         )
@@ -96,7 +97,7 @@ def show_content_panel(content: DetectedContent) -> None:
         count_text = ""
 
     lines = [
-        f"[bold]{t('panel.title_label')}[/bold]     : {content.title}",
+        f"[bold]{t('panel.title_label')}[/bold]     : {escape(str(content.title))}",
         f"[bold]{t('panel.type_label')}[/bold]      : {content.content_type}{count_text}",
     ]
     if content.duration:
@@ -197,7 +198,7 @@ def resolve_choice(content: DetectedContent, avg_speed_bps: float | None = None)
 
 
 def confirm_filename(filename: str) -> bool:
-    console.print(t("confirm.file", name=filename))
+    console.print(t("confirm.file", name=escape(filename)))
     return Confirm.ask(t("confirm.go"), default=True)
 
 

@@ -847,3 +847,19 @@ def test_backoff_delay_bounds():
 def test_bump_suffix_increments_existing_counter(tmp_path):
     assert downloader._bump_suffix(tmp_path / "clip.mp4") == tmp_path / "clip(1).mp4"
     assert downloader._bump_suffix(tmp_path / "clip(2).mp4") == tmp_path / "clip(3).mp4"
+
+
+def test_progress_hook_escapes_markup_in_filename():
+    class FakeProgress:
+        def __init__(self):
+            self.updates = []
+
+        def update(self, task_id, **kwargs):
+            self.updates.append(kwargs)
+
+    progress = FakeProgress()
+    hook = downloader._make_progress_hook(progress, 0)
+    hook({"status": "downloading", "downloaded_bytes": 1, "total_bytes": 2, "filename": "[red]evil[/red].mp4"})
+
+    descriptions = [u.get("description") for u in progress.updates if u.get("description")]
+    assert descriptions and all(d.startswith("\\[red]") for d in descriptions)

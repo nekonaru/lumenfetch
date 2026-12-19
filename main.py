@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from rich.console import Console
+from rich.markup import escape
 from rich.prompt import Confirm, Prompt
 
 from core import doctor, options, update_checker, utils
@@ -306,7 +307,7 @@ def process_url(
         try:
             content = detect(url, cookies_browser=rt.get("cookies_browser"), cookies_file=rt.get("cookies_file"))
         except DetectionError as e:
-            console.print(f"[red]{e}[/red]")
+            console.print(f"[red]{escape(str(e))}[/red]")
             log.warning("detect failed %s: %s", url, e)
             return False
 
@@ -375,14 +376,14 @@ def process_url(
         elif result.file_count > 1:
             console.print(
                 t("main.done")
-                + f"\n   File  : {result.file_count} {t('main.files_in')} {output_folder}\n"
+                + f"\n   File  : {result.file_count} {t('main.files_in')} {escape(str(output_folder))}\n"
                 f"   {t('main.total_size')}: {utils.format_size(result.size_bytes)}\n"
                 f"   {t('main.time')} : {result.elapsed_seconds:.0f} {t('main.seconds')}"
             )
         else:
             console.print(
                 t("main.done")
-                + f"\n   File  : {result.filepath}\n"
+                + f"\n   File  : {escape(str(result.filepath))}\n"
                 f"   {t('main.size')}: {utils.format_size(result.size_bytes)}\n"
                 f"   {t('main.time')} : {result.elapsed_seconds:.0f} {t('main.seconds')}"
             )
@@ -390,10 +391,10 @@ def process_url(
         console.print(t("main.cancelled"))
         log.info("download cancelled %s", url)
     except DownloadFailed as e:
-        console.print(f"[red]{e}[/red]")
+        console.print(f"[red]{escape(str(e))}[/red]")
         log.warning("download failed %s: %s", url, e)
     except Exception as e:  # noqa: BLE001
-        console.print(t("main.failed", e=e))
+        console.print(t("main.failed", e=escape(str(e))))
         log.exception("download error %s", url)
     finally:
         _save_history_threadsafe(config, entry)
@@ -417,7 +418,7 @@ def process_batch(urls: list[str], config: dict, args: argparse.Namespace, runti
                     cookies_file=rt.get("cookies_file"),
                 )
             except DetectionError as e:
-                console.print(f"[red]{u}: {e}[/red]")
+                console.print(f"[red]{escape(u)}: {escape(str(e))}[/red]")
                 return False
             choice = build_choice_from_args(probe, args)
             return process_url(
@@ -431,7 +432,7 @@ def process_batch(urls: list[str], config: dict, args: argparse.Namespace, runti
                 dry_run=dry_run,
             )
         except Exception as e:  # noqa: BLE001
-            console.print(f"[red]{u}: {e}[/red]")
+            console.print(f"[red]{escape(u)}: {escape(str(e))}[/red]")
             return False
 
     if jobs == 1 or len(urls) <= 1:
@@ -508,7 +509,7 @@ def main(argv: list[str] | None = None) -> int:
         if summary.get("failed_urls"):
             console.print(t("main.batch_failed_urls"))
             for u in summary["failed_urls"]:
-                console.print(f"  [red]- {u}[/red]")
+                console.print(f"  [red]- {escape(u)}[/red]")
         return 0 if summary["failed"] == 0 else 1
 
     if args.url:
@@ -528,7 +529,7 @@ def main(argv: list[str] | None = None) -> int:
                     cookies_file=session.get("cookies_file"),
                 )
             except DetectionError as e:
-                console.print(f"[red]{e}[/red]")
+                console.print(f"[red]{escape(str(e))}[/red]")
                 return 1
             choice = build_choice_from_args(content, args)
             ok = process_url(
@@ -577,14 +578,14 @@ def main(argv: list[str] | None = None) -> int:
         try:
             process_url(raw, config, runtime=session, dry_run=args.dry_run)
         except Exception as e:  # noqa: BLE001
-            console.print(t("main.unexpected", e=e))
+            console.print(t("main.unexpected", e=escape(str(e))))
 
         nxt = options.ask_again_or_url()
         if isinstance(nxt, str):
             try:
                 process_url(nxt, config, runtime=session, dry_run=args.dry_run)
             except Exception as e:  # noqa: BLE001
-                console.print(t("main.unexpected", e=e))
+                console.print(t("main.unexpected", e=escape(str(e))))
             continue
         if not nxt:
             console.print(t("main.bye"))

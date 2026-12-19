@@ -1,5 +1,20 @@
 # Changelog
 
+## v2.4.8
+
+Pengerasan keamanan output, CI, dan rilis.
+
+### Peningkatan
+
+- **Action CI dipin.** Setiap GitHub Action dipin ke commit SHA penuh, bukan tag yang bergerak.
+- **Aset rilis terverifikasi.** Setiap rilis sekarang melampirkan checksum SHA256 di samping `lumenfetch.exe`.
+- **Audit dependency di CI.** `pip-audit` mengecek dependency runtime di setiap push.
+- **Penjaga secret di test.** Test gagal kalau ada format token umum atau blok private key yang ter-commit.
+
+### Perbaikan bug
+
+- **Output terminal dari teks remote dicetak apa adanya.** Judul video, nama file, path, dan URL di-escape, jadi judul yang berisi Rich markup tidak bisa lagi menyamar sebagai pesan aplikasi sendiri di terminal.
+
 ## v2.4.7
 
 Nilai quality divalidasi, tidak lagi diam-diam jatuh ke default.
