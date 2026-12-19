@@ -14,6 +14,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from rich.markup import escape
+
 from core.constants import (
     CONNECTION_ERROR_HINTS,
     EMBEDDABLE_VIDEO_FORMATS,
@@ -138,7 +140,7 @@ def _make_progress_hook(progress: Progress, task_id):
             if total:
                 progress.update(task_id, total=total, completed=downloaded)
             filename = d.get("filename") or "Downloading"
-            progress.update(task_id, description=filename[:40])
+            progress.update(task_id, description=escape(str(filename)[:40]))
         elif d.get("status") == "finished":
             try:
                 total = progress.tasks[task_id].total
@@ -283,7 +285,7 @@ def download(
             TimeRemainingColumn(),
             console=_console(),
         ) as progress:
-            task_id = progress.add_task(f"📥 {content.title[:40]}", total=None)
+            task_id = progress.add_task(f"📥 {escape(str(content.title)[:40])}", total=None)
             ydl_opts["progress_hooks"] = [_make_progress_hook(progress, task_id)]
 
             while True:
