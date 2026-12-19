@@ -122,7 +122,7 @@ def try_clipboard_url(config: dict, last_prompted: str | None) -> tuple[str | No
     if clip == last_prompted:
         return None, last_prompted
 
-    console.print(t("clip.found", url=clip))
+    console.print(t("clip.found", url=escape(clip)))
     if Prompt.ask(t("clip.use"), default="y").lower().startswith("y"):
         return clip, clip
     return None, clip
@@ -333,7 +333,7 @@ def process_url(
         if getattr(choice, "playlist_items", None) and len(getattr(content, "entries", None) or []) <= 1:
             console.print(f"[yellow]{t('dl.playlist_items_ignored')}[/yellow]")
         filename_preview = utils.build_filename(content.platform, content.title, choice.fmt, rt["naming_template"])
-        console.print(t("main.dry_run", name=filename_preview))
+        console.print(t("main.dry_run", name=escape(filename_preview)))
         return True
 
     _ensure_ffmpeg()
@@ -495,7 +495,7 @@ def main(argv: list[str] | None = None) -> int:
         try:
             urls = read_batch_file(args.batch)
         except OSError as e:
-            console.print(t("main.batch_read_fail", e=e))
+            console.print(t("main.batch_read_fail", e=escape(str(e))))
             return 1
         if not urls:
             console.print(t("main.batch_empty"))

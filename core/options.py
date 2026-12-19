@@ -234,7 +234,7 @@ def show_history_table(history: list[dict]) -> None:
         table.add_row(
             str(i),
             str(entry.get("date") or "-"),
-            str(entry.get("title") or "-")[:40],
+            escape(str(entry.get("title") or "-")[:40]),
             str(entry.get("format") or "-"),
             str(entry.get("size") or "-"),
             status,

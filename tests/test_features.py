@@ -1293,3 +1293,26 @@ def test_process_url_done_message_escapes_filepath(tmp_path, monkeypatch):
     main.process_url("https://youtube.com/watch?v=x", utils.get_default_config(), choice_override=choice, auto_confirm=True)
 
     assert any("\\[red]evil" in line for line in printed)
+
+
+def test_show_history_table_escapes_markup_in_title(capsys):
+    main.options.show_history_table(
+        [{"date": "2026-01-01", "title": "[red]evil[/red]", "format": "mp4", "size": "1 MB", "success": True}]
+    )
+    out = capsys.readouterr().out
+    # The tag stays visible as text; unescaped, Rich would consume it as markup.
+    assert "[red]evil" in out
+
+
+def test_dry_run_escapes_markup_in_preview(monkeypatch, capsys):
+    monkeypatch.setattr(main, "detect", lambda *a, **k: _content(url="https://x", title="[red]evil[/red]"))
+    monkeypatch.setattr(main.options, "show_content_panel", lambda c: None)
+    monkeypatch.setattr(
+        main.options, "resolve_choice", lambda c, avg_speed_bps=None: DownloadChoice(output_kind="video", quality="Best", fmt="mp4")
+    )
+
+    ok = main.process_url("https://x", utils.get_default_config(), dry_run=True)
+
+    assert ok is True
+    # The tag stays visible as text; unescaped, Rich would consume it as markup.
+    assert "[red]evil" in capsys.readouterr().out

@@ -32,7 +32,7 @@ jobs:
       - name: Write exe checksum
         run: |
           $hash = (Get-FileHash dist/lumenfetch.exe -Algorithm SHA256).Hash.ToLower()
-          "$hash  lumenfetch.exe" | Out-File -Encoding ascii dist/lumenfetch.exe.sha256
+          [IO.File]::WriteAllText("dist/lumenfetch.exe.sha256", "$hash  lumenfetch.exe`n", [Text.Encoding]::ASCII)
           Get-Content dist/lumenfetch.exe.sha256
 
       - name: Attach exe to release

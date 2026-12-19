@@ -9,6 +9,8 @@ import re
 import subprocess
 from pathlib import Path
 
+import pytest
+
 PATTERNS = {
     "github token": re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{22,})\b"),
     "pypi token": re.compile(r"\bpypi-[A-Za-z0-9_-]{50,}\b"),
@@ -20,7 +22,10 @@ PATTERNS = {
 
 
 def _tracked_files(root: Path) -> list[str]:
-    out = subprocess.check_output(["git", "ls-files"], cwd=root, text=True)
+    try:
+        out = subprocess.check_output(["git", "ls-files"], cwd=root, text=True)
+    except (OSError, subprocess.CalledProcessError):
+        pytest.skip("not a git checkout")
     return out.splitlines()
 
 
@@ -40,11 +45,19 @@ def test_no_secret_patterns_in_tracked_files():
 
 
 def test_scan_patterns_actually_match_fixtures():
-    """The guard above is worthless if its patterns never match anything."""
-    fake_github = "ghp_" + "A" * 36
-    fake_aws = "AKIA" + "B" * 16
-    fake_google = "AIza" + "C" * 35
-    assert PATTERNS["github token"].search(fake_github)
-    assert PATTERNS["aws access key"].search(fake_aws)
-    assert PATTERNS["google api key"].search(fake_google)
-    assert PATTERNS["private key block"].search("-----BEGIN OPENSSH PRIVATE KEY-----")
+    """The guard above is worthless if its patterns never match anything.
+
+    Fixtures are assembled at runtime so this file itself never contains a
+    full token shape.
+    """
+    fixtures = {
+        "github token": "ghp" + "_" + "A" * 36,
+        "pypi token": "pypi" + "-" + "E" * 51,
+        "google api key": "AIza" + "C" * 35,
+        "aws access key": "AKIA" + "B" * 16,
+        "slack token": "xox" + "b-" + "D" * 12,
+        "private key block": "-----BEGIN " + "OPENSSH PRIVATE KEY-----",
+    }
+    assert set(fixtures) == set(PATTERNS)
+    for label, value in fixtures.items():
+        assert PATTERNS[label].search(value), label
